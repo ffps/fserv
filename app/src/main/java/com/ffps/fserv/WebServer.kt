@@ -569,7 +569,7 @@ class WebServer(private val ctx: Context, port: Int, private val secure: Boolean
     /** Проверка связи: запрос к каждому из трёх адресов; через прокси, если для адреса стоит галочка, иначе напрямую. Любой HTTP-ответ означает, что связь есть. */
     private fun proxyTest(name: String?): Response {
         if (Settings.proxyCfg("test") == null) return fail(Response.Status.BAD_REQUEST, "прокси не задан: укажите адрес и порт и сохраните")
-        val all = listOf("telegram" to ("Telegram" to "https://api.telegram.org/"), "llm" to ("LLM (${Llm.label()})" to (Settings.llmUrl(Settings.llmPreset) + "/")), "updates" to ("GitHub" to "https://api.github.com/"), "stt" to ("Модель речи (alphacephei.com)" to "https://alphacephei.com/vosk/models/"), "weather" to ("Погода (open-meteo.com)" to "https://api.open-meteo.com/"))
+        val all = listOf("telegram" to ("Telegram" to (Settings.telegramApiBaseURL + "/")), "llm" to ("LLM (${Llm.label()})" to (Settings.llmUrl(Settings.llmPreset) + "/")), "updates" to ("GitHub" to "https://api.github.com/"), "stt" to ("Модель речи (alphacephei.com)" to "https://alphacephei.com/vosk/models/"), "weather" to ("Погода (open-meteo.com)" to "https://api.open-meteo.com/"))
         require(name == null || all.any { it.first == name }) { "name: telegram, llm, updates, stt или weather" }
         val targets = all.filter { name == null || it.first == name }.map { Triple(it.first, it.second.first, it.second.second) }
         val lines = ArrayList<String>()

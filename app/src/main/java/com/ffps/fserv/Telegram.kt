@@ -256,7 +256,7 @@ object Telegram {
 
     /** Один вызов Bot API. Бросает TgError при ответе с ошибкой и IOException при сбое сети. */
     private fun call(method: String, payload: JSONObject?): JSONObject {
-        val url = "https://api.telegram.org/bot${Settings.telegramToken}/$method"
+        val url = "${Settings.telegramApiBaseURL}/bot${Settings.telegramToken}/$method"
         val r = Net.request(
             "telegram", "POST", url, (payload ?: JSONObject()).toString().toByteArray(Charsets.UTF_8),
             "application/json; charset=utf-8"
@@ -314,7 +314,7 @@ object Telegram {
             out.write(data); w("\r\n")
         }
         w("--$boundary--\r\n")
-        val url = "https://api.telegram.org/bot${Settings.telegramToken}/$method"
+        val url = "${Settings.telegramApiBaseURL}/bot${Settings.telegramToken}/$method"
         val r = Net.request("telegram", "POST", url, out.toByteArray(), "multipart/form-data; boundary=$boundary", timeoutMs = Settings.netTimeoutSec * 1000 * 3)
         val j = try { JSONObject(r.body) } catch (e: Exception) { null }
         if (j == null || !j.optBoolean("ok")) {

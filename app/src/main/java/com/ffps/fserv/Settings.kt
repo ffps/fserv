@@ -93,6 +93,9 @@ object Settings {
     }
 
     @get:Synchronized val telegramToken: String get() = o.optJSONObject("telegram")?.optString("token") ?: ""
+    const val TELEGRAM_API_DEFAULT = "https://api.telegram.org"
+    /** Адрес Bot API без завершающего «/»; по умолчанию https://api.telegram.org (свой прокси-сервер на случай блокировки по имени). */
+    @get:Synchronized val telegramApiBaseURL: String get() = (o.optJSONObject("telegram")?.optString("apiBaseUrl") ?: "").trim().trimEnd('/').ifEmpty { TELEGRAM_API_DEFAULT }
     @get:Synchronized val telegramChatId: String get() = o.optJSONObject("telegram")?.optString("chatId") ?: ""
     @get:Synchronized val updateRepo: String get() = o.optJSONObject("update")?.optString("repo", "ffps/fserv") ?: "ffps/fserv"
     @get:Synchronized val updateCheckCron: String get() = o.optJSONObject("update")?.optString("cron", "0 4 * * *") ?: "0 4 * * *"
@@ -271,7 +274,8 @@ object Settings {
         "telegram" to obj(
             "tokenSet" to telegramToken.isNotEmpty(),
             "tokenHint" to if (telegramToken.length > 8) telegramToken.take(3) + "…" + telegramToken.takeLast(3) else "",
-            "chatId" to telegramChatId
+            "chatId" to telegramChatId,
+            "apiBaseUrl" to telegramApiBaseURL
         ),
         "netTimeoutSec" to netTimeoutSec,
         "camera" to camera().let { c ->
@@ -352,6 +356,9 @@ object Settings {
         patch.optJSONObject("telegram")?.let { t ->
             if (t.optString("token").isNotEmpty() && !Regex("""\d{5,}:[A-Za-z0-9_-]{20,}""").matches(t.optString("token").trim())) {
                 errors.add("telegram.token: ожидается вид 123456789:AAxxxxxxxx (от BotFather)")
+            }
+            if (t.has("apiBaseUrl") && t.optString("apiBaseUrl").isNotBlank() && !Regex("""https?://[^\s?#]+""").matches(t.optString("apiBaseUrl").trim())) {
+                errors.add("telegram.apiBaseUrl: адрес вида https://api.telegram.org (http или https, без пробелов, параметров и #; пусто — по умолчанию)")
             }
             if (t.has("chatId") && t.optString("chatId").isNotBlank() && !Regex("""-?\d+|@[A-Za-z0-9_]{4,}""").matches(t.optString("chatId").trim())) {
                 errors.add("telegram.chatId: число (для группы со знаком минус) или @имя_канала")
@@ -483,6 +490,7 @@ object Settings {
         patch.optJSONObject("telegram")?.let { t ->
             val n = JSONObject((o.optJSONObject("telegram") ?: JSONObject()).toString())
             if (t.has("chatId")) n.put("chatId", t.optString("chatId").trim())
+            if (t.has("apiBaseUrl")) { val u = t.optString("apiBaseUrl").trim().trimEnd('/'); if (u.isEmpty() || u == TELEGRAM_API_DEFAULT) n.remove("apiBaseUrl") else n.put("apiBaseUrl", u) }
             if (t.optString("token").isNotEmpty()) n.put("token", t.optString("token").trim()) // пустой токен означает «не менять»
             o.put("telegram", n)
             FLog.addSecret(telegramToken)

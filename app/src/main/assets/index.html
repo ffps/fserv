@@ -309,6 +309,8 @@
 <section id="comm">
   <h2>Telegram</h2>
   <div class="f">
+    <label for="tgApi" title="Адрес Bot API. Поменяйте, если api.telegram.org заблокирован по имени: укажите свой прокси-сервер, например https://tg.example.com">Адрес API</label>
+    <input id="tgApi" placeholder="https://api.telegram.org">
     <label for="tgToken">Токен бота</label>
     <input id="tgToken" type="password" autocomplete="new-password" placeholder="пусто = не менять">
     <label for="tgChat">Chat id</label>
@@ -625,7 +627,7 @@ setInterval(() => { refreshDirty(); if (typeof syncEditors === "function") syncE
 track("sSave", ["sBright", "sCity", "sWx", "sLevel", "sTmo", "sApp", "sReboot", "sPort", "sPortS", "sBoot", "sPass"]);
 track("vcSave", ["vcHours", "vcPrefix", "vcLevel", "vcTail", "vcAck", "vcMiss"]);
 track("upSave", ["upRepo", "upCron"]);
-track("tgSave", ["tgToken", "tgChat"]);
+track("tgSave", ["tgApi", "tgToken", "tgChat"]);
 track("ntSave", [], () => NT0 !== "" && ntState() !== NT0);
 track("pxSave", ["pxHost", "pxPort", "pxUser", "pxPass"]);
 track("cmSave", ["cmInt", "cmThr", "cmArea", "cmRot", "cmRes", "cmKeep"]);
@@ -874,7 +876,7 @@ async function loadComm() {
   loadNotices();
   try {
     const st = (await api("/api/settings")).json;
-    $("#tgChat").value = st.telegram.chatId; $("#tgToken").value = "";
+    $("#tgApi").value = st.telegram.apiBaseUrl; $("#tgChat").value = st.telegram.chatId; $("#tgToken").value = "";
     $("#tgToken").placeholder = st.telegram.tokenSet ? "задан (" + st.telegram.tokenHint + "), пусто = не менять" : "не задан";
     llFill(st.llm);
     const p = st.proxy;
@@ -889,7 +891,7 @@ async function loadComm() {
   } catch (e) { say("#tgMsg", e.message, false); }
 }
 $("#tgSave").onclick = () => run("#tgMsg", async () => {
-  const tg = {chatId: $("#tgChat").value.trim()};
+  const tg = {chatId: $("#tgChat").value.trim(), apiBaseUrl: $("#tgApi").value.trim()};
   if ($("#tgToken").value.trim()) tg.token = $("#tgToken").value.trim();
   await post("/api/settings", JSON.stringify({telegram: tg})); loadComm(); return "сохранено";
 }, "tgSave");
