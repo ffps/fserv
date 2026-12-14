@@ -593,11 +593,16 @@ async function api(path, opts) {
 }
 const post = (path, body) => api(path, {method: "POST", headers: {"Content-Type": "text/plain; charset=utf-8"}, body: body || ""});
 const hhmmss = () => new Date().toTimeString().slice(0, 8);
+const SAY_TIMERS = {};
 function say(id, text, ok) {
   const e = $(id); e.className = "msg"; e.textContent = "";
+  clearTimeout(SAY_TIMERS[id]);
   if (!text) return;
   void e.offsetWidth; // перезапуск анимации: повторный одинаковый ответ тоже заметен
-  e.textContent = hhmmss() + "  " + text; e.className = "msg flash " + (ok ? "ok" : "err");
+  const shown = hhmmss() + "  " + text;
+  e.textContent = shown; e.className = "msg flash " + (ok ? "ok" : "err");
+  // в режиме /phone сообщения лежат поверх экрана звонка: через 10 с убираем (если за это время не появилось другое)
+  if (document.documentElement.classList.contains("phone")) SAY_TIMERS[id] = setTimeout(() => { if (e.textContent === shown) { e.textContent = ""; e.className = "msg"; } }, 10000);
 }
 async function run(msgId, fn, btn, ta) {
   say(msgId, "");
